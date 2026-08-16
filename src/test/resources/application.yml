@@ -1,0 +1,15 @@
+# =====================================================================
+# Configuración exclusiva para tests: sin Config Server, Eureka ni Kafka reales.
+# =====================================================================
+spring:
+  config:
+    import: ""
+  cloud:
+    config:
+      enabled: false
+  kafka:
+    bootstrap-servers: localhost:9092
+
+eureka:
+  client:
+    enabled: false

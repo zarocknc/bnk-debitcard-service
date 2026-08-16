@@ -1,0 +1,43 @@
+# =====================================================================
+# bnk-debitcard-service — configuración local mínima
+# =====================================================================
+# La configuración real (Mongo URI, perfiles) se obtiene del Config Server
+# en http://localhost:8888 (archivo bnk-debitcard-service.yml del bnk-config-repo).
+# =====================================================================
+
+spring:
+  application:
+    name: bnk-debitcard-service
+  config:
+    import: "optional:configserver:http://localhost:8888"
+  cloud:
+    config:
+      fail-fast: false
+      profile: dev
+  # -------------------------------------------------------------------
+  # Kafka (Parte III). Payloads como JSON-String vía Jackson:
+  # StringSerializer / StringDeserializer (la (de)serialización la hace el
+  # servicio con ObjectMapper).
+  # -------------------------------------------------------------------
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: bnk-debitcard-service
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+server:
+  port: 8087
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+logging:
+  level:
+    com.bnk: DEBUG
