@@ -13,6 +13,8 @@ import org.springframework.context.annotation.Configuration;
  * <ul>
  *   <li>CONSUME {@code bnk.account.created} para mantener el read-model local de
  *       cuentas vinculables ({@code linkedAccounts}).</li>
+ *   <li>CONSUME {@code bnk.yanki.transfer} para liquidar movimientos DEBIT/CREDIT en las
+ *       cuentas vinculadas a las tarjetas de débito asociadas a las billeteras Yanki.</li>
  *   <li>PRODUCE {@code bnk.debitcard.created} cuando se emite una tarjeta.</li>
  *   <li>PRODUCE {@code bnk.debitcard.movement} cuando se registra un movimiento.</li>
  * </ul>
@@ -30,6 +32,9 @@ public class KafkaConfig {
 
     /** Tópico producido: evento de movimiento de tarjeta de débito. */
     public static final String DEBIT_CARD_MOVEMENT_TOPIC = "bnk.debitcard.movement";
+
+    /** Tópico consumido: evento de transferencia Yanki (yanki-service). */
+    public static final String YANKI_TRANSFER_TOPIC = "bnk.yanki.transfer";
 
     /**
      * Tópico {@code bnk.account.created}.
@@ -59,5 +64,15 @@ public class KafkaConfig {
     @Bean
     public NewTopic debitCardMovementTopic() {
         return new NewTopic(DEBIT_CARD_MOVEMENT_TOPIC, 1, (short) 1);
+    }
+
+    /**
+     * Tópico {@code bnk.yanki.transfer}.
+     *
+     * @return definición del tópico
+     */
+    @Bean
+    public NewTopic yankiTransferTopic() {
+        return new NewTopic(YANKI_TRANSFER_TOPIC, 1, (short) 1);
     }
 }

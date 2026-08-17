@@ -130,6 +130,28 @@ public class DebitCardServiceImpl implements DebitCardService {
     }
 
     /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Single<DebitCard> updateState(String id, CardState state) {
+        return findById(id)
+            .flatMap(card -> {
+                card.setState(state);
+                return Single.fromPublisher(debitCardRepository.save(card));
+            });
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Completable deleteById(String id) {
+        return findById(id)
+            .flatMapCompletable(card ->
+                Completable.fromPublisher(debitCardRepository.delete(card)));
+    }
+
+    /**
      * Genera un número de tarjeta único.
      *
      * @return número de tarjeta con prefijo {@code DC-}

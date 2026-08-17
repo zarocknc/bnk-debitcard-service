@@ -41,4 +41,13 @@ class KafkaConfigTest {
         assertThat(topic.numPartitions()).isEqualTo(1);
         assertThat(topic.replicationFactor()).isEqualTo((short) 1);
     }
+
+    @Test
+    void yankiTransferTopicHasExpectedProperties() {
+        NewTopic topic = config.yankiTransferTopic();
+
+        assertThat(topic.name()).isEqualTo("bnk.yanki.transfer");
+        assertThat(topic.numPartitions()).isEqualTo(1);
+        assertThat(topic.replicationFactor()).isEqualTo((short) 1);
+    }
 }

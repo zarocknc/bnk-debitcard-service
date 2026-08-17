@@ -1,8 +1,10 @@
 package com.bnk.debitcard.service;
 
 import com.bnk.debitcard.dto.MovementDto;
+import com.bnk.debitcard.model.CardState;
 import com.bnk.debitcard.model.DebitCard;
 import com.bnk.debitcard.model.DebitMovement;
+import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Single;
 
@@ -63,4 +65,23 @@ public interface DebitCardService {
      * @return {@code Flowable} con los movimientos
      */
     Flowable<DebitMovement> findMovementsByCardId(String cardId);
+
+    /**
+     * Actualiza el estado de una tarjeta de débito (ACTIVE o BLOCKED).
+     *
+     * @param id    identificador de la tarjeta
+     * @param state nuevo estado
+     * @return {@code Single} con la tarjeta actualizada, o error 404 si no existe
+     */
+    Single<DebitCard> updateState(String id, CardState state);
+
+    /**
+     * Elimina una tarjeta de débito por id.
+     *
+     * <p>Los movimientos se conservan (diseño documentado).</p>
+     *
+     * @param id identificador de la tarjeta
+     * @return {@code Completable} que completa al eliminar, o error 404 si no existe
+     */
+    Completable deleteById(String id);
 }

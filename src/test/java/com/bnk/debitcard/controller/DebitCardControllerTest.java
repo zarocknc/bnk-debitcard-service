@@ -6,12 +6,15 @@ import static org.mockito.BDDMockito.given;
 
 import com.bnk.debitcard.dto.CreateDebitCardDto;
 import com.bnk.debitcard.dto.MovementDto;
+import com.bnk.debitcard.dto.UpdateCardStateDto;
 import com.bnk.debitcard.messaging.AccountEventsListener;
+import com.bnk.debitcard.messaging.YankiTransferListener;
 import com.bnk.debitcard.model.CardState;
 import com.bnk.debitcard.model.DebitCard;
 import com.bnk.debitcard.model.DebitMovement;
 import com.bnk.debitcard.model.MovementType;
 import com.bnk.debitcard.service.DebitCardService;
+import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Single;
 import java.math.BigDecimal;
@@ -20,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webflux.test.autoconfigure.WebFluxTest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
@@ -47,6 +51,9 @@ class DebitCardControllerTest {
 
     @MockitoBean
     private AccountEventsListener accountEventsListener;
+
+    @MockitoBean
+    private YankiTransferListener yankiTransferListener;
 
     private DebitCard sampleCard() {
         return DebitCard.builder()
@@ -203,5 +210,61 @@ class DebitCardControllerTest {
             .expectStatus().isOk()
             .expectBodyList(DebitMovement.class)
             .hasSize(1);
+    }
+
+    @Test
+    void updateStateShouldReturn200() {
+        DebitCard blocked = sampleCard();
+        blocked.setState(CardState.BLOCKED);
+        given(service.updateState(eq("card-1"), eq(CardState.BLOCKED)))
+            .willReturn(Single.just(blocked));
+
+        webTestClient.put().uri("/debit-cards/card-1")
+            .bodyValue(UpdateCardStateDto.builder().state(CardState.BLOCKED).build())
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$.state").isEqualTo("BLOCKED");
+    }
+
+    @Test
+    void updateStateShouldReturn404WhenMissing() {
+        given(service.updateState(eq("missing"), eq(CardState.BLOCKED)))
+            .willReturn(Single.error(new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Debit card not found: missing")));
+
+        webTestClient.put().uri("/debit-cards/missing")
+            .bodyValue(UpdateCardStateDto.builder().state(CardState.BLOCKED).build())
+            .exchange()
+            .expectStatus().isNotFound();
+    }
+
+    @Test
+    void updateStateShouldReturn400WhenInvalidInput() {
+        webTestClient.put().uri("/debit-cards/card-1")
+            .contentType(MediaType.APPLICATION_JSON)
+            .bodyValue("{\"state\": null}")
+            .exchange()
+            .expectStatus().isBadRequest();
+    }
+
+    @Test
+    void deleteByIdShouldReturn204() {
+        given(service.deleteById("card-1")).willReturn(Completable.complete());
+
+        webTestClient.delete().uri("/debit-cards/card-1")
+            .exchange()
+            .expectStatus().isNoContent();
+    }
+
+    @Test
+    void deleteByIdShouldReturn404WhenMissing() {
+        given(service.deleteById("missing"))
+            .willReturn(Completable.error(new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "Debit card not found: missing")));
+
+        webTestClient.delete().uri("/debit-cards/missing")
+            .exchange()
+            .expectStatus().isNotFound();
     }
 }

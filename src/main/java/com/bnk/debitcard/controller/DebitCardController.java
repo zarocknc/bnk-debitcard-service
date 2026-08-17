@@ -2,6 +2,7 @@ package com.bnk.debitcard.controller;
 
 import com.bnk.debitcard.dto.CreateDebitCardDto;
 import com.bnk.debitcard.dto.MovementDto;
+import com.bnk.debitcard.dto.UpdateCardStateDto;
 import com.bnk.debitcard.model.DebitCard;
 import com.bnk.debitcard.model.DebitMovement;
 import com.bnk.debitcard.service.DebitCardService;
@@ -11,9 +12,11 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -107,5 +110,36 @@ public class DebitCardController {
         description = "Devuelve los últimos 10 movimientos (más recientes primero)")
     public Flux<DebitMovement> findMovementsByCardId(@PathVariable String id) {
         return Flux.from(service.findMovementsByCardId(id));
+    }
+
+    /**
+     * Actualiza el estado de una tarjeta de débito (ACTIVE o BLOCKED).
+     *
+     * @param id  identificador de la tarjeta
+     * @param dto nuevo estado
+     * @return {@code 200 OK} con la tarjeta actualizada, o {@code 404 Not Found}
+     */
+    @PutMapping("/{id}")
+    @Operation(summary = "Actualizar estado de tarjeta",
+        description = "Permite cambiar el estado a ACTIVE o BLOCKED")
+    public Mono<DebitCard> updateState(@PathVariable String id,
+                                       @Valid @RequestBody UpdateCardStateDto dto) {
+        return Mono.from(service.updateState(id, dto.getState()).toFlowable());
+    }
+
+    /**
+     * Elimina una tarjeta de débito por id.
+     *
+     * <p>Los movimientos se conservan (diseño documentado).</p>
+     *
+     * @param id identificador de la tarjeta
+     * @return {@code 204 No Content} o {@code 404 Not Found}
+     */
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Eliminar tarjeta",
+        description = "Elimina la tarjeta; los movimientos se conservan en la colección")
+    public Mono<ResponseEntity<Void>> deleteById(@PathVariable String id) {
+        return Mono.from(service.deleteById(id).toMaybe().toFlowable()).then(
+            Mono.just(ResponseEntity.noContent().build()));
     }
 }

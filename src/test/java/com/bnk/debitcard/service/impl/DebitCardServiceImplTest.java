@@ -249,4 +249,50 @@ class DebitCardServiceImplTest {
             .expectNextCount(1)
             .verifyComplete();
     }
+
+    @Test
+    void updateStateShouldReturnUpdatedCardWhenExists() {
+        given(debitCardRepository.findById(CARD_ID))
+            .willReturn(Mono.just(sampleCard(CardState.ACTIVE)));
+        given(debitCardRepository.save(any(DebitCard.class)))
+            .willAnswer(inv -> Mono.just(inv.getArgument(0)));
+
+        StepVerifier.create(service.updateState(CARD_ID, CardState.BLOCKED).toFlowable())
+            .expectNextMatches(card -> CardState.BLOCKED == card.getState())
+            .verifyComplete();
+    }
+
+    @Test
+    void updateStateShouldReturn404WhenCardMissing() {
+        given(debitCardRepository.findById("missing")).willReturn(Mono.empty());
+
+        StepVerifier.create(service.updateState("missing", CardState.BLOCKED).toFlowable())
+            .expectErrorSatisfies(err -> {
+                assertThat(err).isInstanceOf(ResponseStatusException.class);
+                assertThat(((ResponseStatusException) err).getStatusCode().value()).isEqualTo(404);
+            })
+            .verify();
+    }
+
+    @Test
+    void deleteByIdShouldCompleteWhenCardExists() {
+        DebitCard existing = sampleCard(CardState.ACTIVE);
+        given(debitCardRepository.findById(CARD_ID)).willReturn(Mono.just(existing));
+        given(debitCardRepository.delete(any(DebitCard.class))).willReturn(Mono.empty());
+
+        StepVerifier.create(service.deleteById(CARD_ID).toMaybe().toFlowable())
+            .verifyComplete();
+    }
+
+    @Test
+    void deleteByIdShouldReturn404WhenCardMissing() {
+        given(debitCardRepository.findById("missing")).willReturn(Mono.empty());
+
+        StepVerifier.create(service.deleteById("missing").toMaybe().toFlowable())
+            .expectErrorSatisfies(err -> {
+                assertThat(err).isInstanceOf(ResponseStatusException.class);
+                assertThat(((ResponseStatusException) err).getStatusCode().value()).isEqualTo(404);
+            })
+            .verify();
+    }
 }
